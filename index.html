@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makasiee</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Patrick+Hand&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --pink: #ff77ab;
+      --pink-deep: #e84f89;
+      --pink-soft: #ffd9e8;
+      --pink-pale: #fff2f7;
+      --cream: #fff9ef;
+      --cream-soft: #faebd7;
+      --white: #ffffff;
+      --ink: #4b2b39;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Patrick Hand', cursive;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 18%, var(--cream-soft) 0%, transparent 40%),
+        radial-gradient(circle at 86% 20%, var(--pink-soft) 0%, transparent 42%),
+        radial-gradient(circle at 80% 84%, var(--cream-soft) 0%, transparent 42%),
+        linear-gradient(155deg, var(--cream) 0%, var(--pink-pale) 55%, var(--white) 100%);
+      overflow-x: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+    }
+
+    .random-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .floating-photo {
+      position: absolute;
+      width: clamp(104px, 13vw, 154px);
+      aspect-ratio: 4 / 3;
+      background: var(--white);
+      padding: 6px;
+      border-radius: 16px;
+      border: 2.5px solid var(--pink-soft);
+      box-shadow: 0 10px 24px rgba(232, 79, 137, 0.14);
+      pointer-events: auto;
+      cursor: pointer;
+      transition:
+        top 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.3s ease;
+    }
+
+    .floating-photo:hover {
+      transform: scale(1.07) rotate(0deg) !important;
+      z-index: 4;
+    }
+
+    .floating-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 11px;
+      display: block;
+      background: var(--cream);
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2.5px solid var(--pink-soft);
+      outline: 5px solid rgba(255, 249, 239, 0.9);
+      border-radius: 28px;
+      padding: 34px 28px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(255, 119, 171, 0.18);
+    }
+
+    h1 {
+      font-family: 'Cabin Sketch', cursive;
+      font-size: clamp(24px, 4.4vw, 34px);
+      font-weight: 700;
+      color: var(--pink-deep);
+      line-height: 1.3;
+      margin-bottom: 22px;
+    }
+
+    button {
+      font-family: 'Cabin Sketch', cursive;
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--pink), var(--pink-deep));
+      color: var(--white);
+      border: none;
+      border-radius: 999px;
+      padding: 10px 24px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(232, 79, 137, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .credit-corner {
+      position: fixed;
+      right: 14px;
+      bottom: 10px;
+      z-index: 5;
+      font-size: 12.5px;
+      color: var(--ink);
+      opacity: 0.78;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <audio id="entrySound" src="sound.mpeg" preload="auto"></audio>
+
+  <div class="random-stage" id="randomStage"></div>
+
+  <main class="card">
+    <h1>makasiee udah bantu isi kusioner akuuu, from pacar YORDHAN nanami, higuruma, eiser 🥺(yang tiga terakhir abaikan saja ga beres emang)</h1>
+    <button type="button" id="shuffleBtn">Acak</button>
+  </main>
+
+  <div class="credit-corner">-made by yordhan (cigalontang no 19 dyrroth😈)</div>
+
+  <script>
+    const IMAGES = [
+      "gambar1.jpg",
+      "gambar2.jpg",
+      "gambar3.jpg",
+      "gambar4.jpg",
+      "gambar5.jpg"
+    ];
+
+    const PHOTO_COUNT = 5;
+    const stage = document.getElementById("randomStage");
+    const card = document.querySelector(".card");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const entrySound = document.getElementById("entrySound");
+    const photoBoxes = [];
+
+    function playEntrySound() {
+      if (!entrySound) return;
+      entrySound.currentTime = 0;
+      entrySound.play().catch(() => {
+        const unlock = () => {
+          entrySound.play().catch(() => {});
+          document.removeEventListener("click", unlock);
+          document.removeEventListener("touchstart", unlock);
+        };
+        document.addEventListener("click", unlock, { once: true });
+        document.addEventListener("touchstart", unlock, { once: true });
+      });
+    }
+
+    function pickRandomImages(list, count) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, Math.min(count, copy.length));
+    }
+
+    function isOverlappingCard(x, y, w, h, pad = 18) {
+      if (!card) return false;
+      const r = card.getBoundingClientRect();
+      return !(
+        x + w + pad < r.left ||
+        x - pad > r.right ||
+        y + h + pad < r.top ||
+        y - pad > r.bottom
+      );
+    }
+
+    function isOverlappingBoxes(x, y, w, h, boxes, gap = 14) {
+      return boxes.some((b) => !(
+        x + w + gap < b.x ||
+        x - gap > b.x + b.w ||
+        y + h + gap < b.y ||
+        y - gap > b.y + b.h
+      ));
+    }
+
+    function placeRandomly() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const placed = [];
+
+      photoBoxes.forEach((box) => {
+        const rect = box.getBoundingClientRect();
+        const w = rect.width || 130;
+        const h = rect.height || 98;
+        const margin = 14;
+        const maxX = Math.max(margin, vw - w - margin);
+        const maxY = Math.max(margin, vh - h - margin);
+
+        let x = margin;
+        let y = margin;
+        let found = false;
+
+        for (let i = 0; i < 90; i++) {
+          const cx = margin + Math.random() * Math.max(1, maxX - margin);
+          const cy = margin + Math.random() * Math.max(1, maxY - margin);
+          if (!isOverlappingCard(cx, cy, w, h) && !isOverlappingBoxes(cx, cy, w, h, placed)) {
+            x = cx;
+            y = cy;
+            found = true;
+            break;
+          }
+        }
+
+        if (!found) {
+          x = margin + Math.random() * Math.max(1, maxX - margin);
+          y = margin + Math.random() * Math.max(1, maxY - margin);
+        }
+
+        const angle = (Math.random() * 18 - 9).toFixed(1);
+        box.style.left = `${x}px`;
+        box.style.top = `${y}px`;
+        box.style.transform = `rotate(${angle}deg)`;
+        placed.push({ x, y, w, h });
+      });
+    }
+
+    function setRandomImages() {
+      const chosen = pickRandomImages(IMAGES, PHOTO_COUNT);
+      photoBoxes.forEach((box, i) => {
+        const img = box.querySelector("img");
+        img.src = chosen[i % chosen.length];
+      });
+    }
+
+    function init() {
+      const initial = pickRandomImages(IMAGES, PHOTO_COUNT);
+      for (let i = 0; i < PHOTO_COUNT; i++) {
+        const box = document.createElement("div");
+        box.className = "floating-photo";
+        const img = document.createElement("img");
+        img.src = initial[i];
+        img.alt = "";
+        box.appendChild(img);
+        box.addEventListener("click", () => {
+          img.src = IMAGES[Math.floor(Math.random() * IMAGES.length)];
+        });
+        stage.appendChild(box);
+        photoBoxes.push(box);
+      }
+      placeRandomly();
+      playEntrySound();
+    }
+
+    shuffleBtn.addEventListener("click", () => {
+      setRandomImages();
+      placeRandomly();
+    });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(window.__resizeTimer);
+      window.__resizeTimer = setTimeout(placeRandomly, 120);
+    });
+
+    init();
+  </script>
+</body>
+</html>
