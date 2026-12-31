@@ -45,6 +45,47 @@
       position: relative;
     }
 
+    /* Layar tap masuk biar audio di HP & laptop pasti jalan */
+    .gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background:
+        radial-gradient(circle at 20% 20%, var(--cream-soft) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, var(--pink-soft) 0%, transparent 45%),
+        rgba(255, 249, 239, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .gate-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .gate-box {
+      max-width: 360px;
+      width: 100%;
+      background: var(--white);
+      border: 2.5px solid var(--pink-soft);
+      outline: 5px solid rgba(255, 217, 232, 0.45);
+      border-radius: 26px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(232, 79, 137, 0.16);
+    }
+
+    .gate-title {
+      font-family: 'Cabin Sketch', cursive;
+      font-size: 26px;
+      color: var(--pink-deep);
+      margin-bottom: 18px;
+    }
+
     .random-stage {
       position: fixed;
       inset: 0;
@@ -115,7 +156,7 @@
       color: var(--white);
       border: none;
       border-radius: 999px;
-      padding: 10px 24px;
+      padding: 10px 26px;
       cursor: pointer;
       box-shadow: 0 8px 18px rgba(232, 79, 137, 0.25);
       transition: transform 0.2s ease;
@@ -129,11 +170,20 @@
       transform: scale(0.97);
     }
 
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+
     .credit-corner {
       position: fixed;
       right: 14px;
       bottom: 10px;
-      z-index: 5;
+      z-index: 7;
       font-size: 12.5px;
       color: var(--ink);
       opacity: 0.78;
@@ -144,6 +194,14 @@
 <body>
   <audio id="entrySound" src="sound.mpeg" preload="auto"></audio>
 
+  <div class="gate-overlay" id="gateOverlay">
+    <div class="gate-box">
+      <div class="gate-title">Tap untuk masuk</div>
+      <button type="button" id="enterBtn">Masuk</button>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
   <div class="random-stage" id="randomStage"></div>
 
   <main class="card">
@@ -167,20 +225,95 @@
     const card = document.querySelector(".card");
     const shuffleBtn = document.getElementById("shuffleBtn");
     const entrySound = document.getElementById("entrySound");
+    const gateOverlay = document.getElementById("gateOverlay");
+    const enterBtn = document.getElementById("enterBtn");
+    const canvas = document.getElementById("confettiCanvas");
+    const ctx = canvas.getContext("2d");
+
     const photoBoxes = [];
+    let confettiPieces = [];
+    let animId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    // Efek kertas terompet (confetti) warna pink & putih
+    function burstConfetti() {
+      resizeCanvas();
+      const colors = ["#ff77ab", "#ffd9e8", "#ffffff", "#ff9ec4", "#fff9ef"];
+      const count = 90;
+
+      confettiPieces = [];
+      for (let i = 0; i < count; i++) {
+        const fromLeft = i % 2 === 0;
+        const startX = fromLeft ? 24 : canvas.width - 24;
+        const startY = canvas.height * (0.68 + Math.random() * 0.22);
+        const angle = fromLeft
+          ? (-Math.PI * 0.42 + (Math.random() - 0.5) * 0.45)
+          : (-Math.PI * 0.58 + (Math.random() - 0.5) * 0.45);
+        const speed = 7 + Math.random() * 9;
+
+        confettiPieces.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          w: 7 + Math.random() * 7,
+          h: 4 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.24,
+          gravity: 0.22 + Math.random() * 0.08,
+          drag: 0.985,
+          alpha: 1
+        });
+      }
+
+      if (animId) cancelAnimationFrame(animId);
+
+      function step() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let active = 0;
+
+        for (const p of confettiPieces) {
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+
+          if (p.y > canvas.height - 40) {
+            p.alpha -= 0.03;
+          }
+
+          if (p.alpha > 0.02 && p.y < canvas.height + 40) {
+            active++;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+        }
+
+        if (active > 0) {
+          animId = requestAnimationFrame(step);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      step();
+    }
 
     function playEntrySound() {
       if (!entrySound) return;
       entrySound.currentTime = 0;
-      entrySound.play().catch(() => {
-        const unlock = () => {
-          entrySound.play().catch(() => {});
-          document.removeEventListener("click", unlock);
-          document.removeEventListener("touchstart", unlock);
-        };
-        document.addEventListener("click", unlock, { once: true });
-        document.addEventListener("touchstart", unlock, { once: true });
-      });
+      entrySound.play().catch(() => {});
     }
 
     function pickRandomImages(list, count) {
@@ -262,6 +395,7 @@
     }
 
     function init() {
+      resizeCanvas();
       const initial = pickRandomImages(IMAGES, PHOTO_COUNT);
       for (let i = 0; i < PHOTO_COUNT; i++) {
         const box = document.createElement("div");
@@ -277,15 +411,22 @@
         photoBoxes.push(box);
       }
       placeRandomly();
-      playEntrySound();
     }
+
+    enterBtn.addEventListener("click", () => {
+      gateOverlay.classList.add("hidden");
+      playEntrySound();
+      burstConfetti();
+    });
 
     shuffleBtn.addEventListener("click", () => {
       setRandomImages();
       placeRandomly();
+      burstConfetti();
     });
 
     window.addEventListener("resize", () => {
+      resizeCanvas();
       clearTimeout(window.__resizeTimer);
       window.__resizeTimer = setTimeout(placeRandomly, 120);
     });
